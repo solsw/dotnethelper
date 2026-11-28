@@ -5,14 +5,17 @@ import (
 	"strings"
 )
 
-// Installed determines whether [.NET] is installed.
+// Installed reports whether the dotnet executable on PATH lists at least one
+// installed [.NET] runtime.
 //
 // [.NET]: https://dotnet.microsoft.com/
 func Installed() bool {
-	return exec.Command("dotnet", "--version").Run() == nil
+	runtimes, err := exec.Command("dotnet", "--list-runtimes").Output()
+	return err == nil && strings.TrimSpace(string(runtimes)) != ""
 }
 
-// Version returns version (as returned by 'dotnet --version') of installed [.NET], if any.
+// Version returns the [.NET] SDK version selected by 'dotnet --version' in the
+// current directory. It returns an error if no compatible SDK is available.
 //
 // If 'dotnet --version' fails, the returned error will usually be of type [*exec.ExitError],
 // whose Stderr field contains the command's error output.

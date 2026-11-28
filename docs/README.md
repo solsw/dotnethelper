@@ -1,13 +1,14 @@
 # dotnethelper
+
 [![Go Reference](https://pkg.go.dev/badge/github.com/solsw/dotnethelper.svg)](https://pkg.go.dev/github.com/solsw/dotnethelper)
 [![GitHub](https://img.shields.io/badge/github--green?logo=github)](https://github.com/solsw/dotnethelper)
 
-Package **dotnethelper** contains [.NET](https://dotnet.microsoft.com/)-related helpers for Go.
-
-It provides small, dependency-free helpers that shell out to the `dotnet`
-command-line tool to inspect the local .NET installation.
+Use `dotnethelper` to check whether the local `dotnet` command can find a
+.NET runtime or to get the SDK version selected for the current directory.
 
 ## Installation
+
+The package requires Go 1.26 or later. Run this command in your Go module.
 
 ```sh
 go get github.com/solsw/dotnethelper
@@ -25,17 +26,14 @@ import (
 )
 
 func main() {
-	if !dotnethelper.Installed() {
-		fmt.Println(".NET is not installed")
-		return
-	}
+	fmt.Println(".NET runtime available:", dotnethelper.Installed())
 
 	version, err := dotnethelper.Version()
 	if err != nil {
-		fmt.Println("failed to get .NET version:", err)
+		fmt.Println("Failed to get .NET SDK version:", err)
 		return
 	}
-	fmt.Println(".NET version:", version)
+	fmt.Println(".NET SDK version:", version)
 }
 ```
 
@@ -43,19 +41,18 @@ func main() {
 
 ### `func Installed() bool`
 
-Reports whether [.NET](https://dotnet.microsoft.com/) is installed, by checking
-that `dotnet --version` runs successfully.
+Returns `true` when `dotnet --list-runtimes` succeeds and lists at least one
+runtime. An empty list, a missing executable, or a command failure returns
+`false`. This check works on runtime-only installations.
 
 ### `func Version() (string, error)`
 
-Returns the version of the installed [.NET](https://dotnet.microsoft.com/) (as
-reported by `dotnet --version`).
+Returns the SDK version selected by `dotnet --version` in the current directory,
+with surrounding whitespace removed. On failure it returns an empty string and
+the command error.
 
-If `dotnet --version` fails, the returned error will usually be of type
-[`*exec.ExitError`](https://pkg.go.dev/os/exec#ExitError), whose `Stderr` field
-contains the command's error output.
-
-## Requirements
-
-The [.NET](https://dotnet.microsoft.com/) SDK or runtime must be installed and
-the `dotnet` executable must be available on the system `PATH`.
+For example, if a project’s `global.json` requires an unavailable SDK,
+`Installed()` can return `true` while `Version()` returns an error.
+Use `errors.Is(err, exec.ErrNotFound)` to detect a missing `dotnet` executable
+on `PATH`. When the command exits unsuccessfully, use `errors.As` to retrieve
+the `*exec.ExitError` and inspect its `Stderr` field for diagnostics.
